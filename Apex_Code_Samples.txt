@@ -1,0 +1,270 @@
+YUVAINTERN SALESFORCE DEVELOPER INTERNSHIP
+WEEK 1-2: APEX CODE SAMPLES
+Student: Dharavath Narasimha
+
+NOTE
+Most examples below were executed in Salesforce Developer Console -> Execute Anonymous.
+Only MathPractice was saved as an Apex Class. Execute Anonymous snippets are examples,
+not separate saved Apex classes. Run each section separately as indicated.
+
+============================================================
+1. VARIABLES AND DATA TYPES
+============================================================
+
+String studentName = 'Narasimha';
+Integer age = 20;
+Decimal percentage = 85.5;
+Boolean isStudent = true;
+
+System.debug('Name: ' + studentName);
+System.debug('Age: ' + age);
+System.debug('Percentage: ' + percentage);
+System.debug('Student: ' + isStudent);
+
+
+============================================================
+2. COLLECTIONS: LIST, SET, AND MAP
+============================================================
+
+List<String> names = new List<String>();
+names.add('Narasimha');
+names.add('Rahul');
+names.add('Ravi');
+System.debug('LIST: ' + names);
+
+Set<Integer> numbers = new Set<Integer>();
+numbers.add(10);
+numbers.add(20);
+numbers.add(10);
+System.debug('SET: ' + numbers);
+
+Map<String, Integer> marks = new Map<String, Integer>();
+marks.put('Narasimha', 85);
+marks.put('Rahul', 90);
+System.debug('MAP: ' + marks);
+
+
+============================================================
+3. CONDITIONS AND LOOPS
+============================================================
+
+Integer marks = 85;
+
+if (marks >= 75) {
+    System.debug('Distinction');
+} else if (marks >= 40) {
+    System.debug('Pass');
+} else {
+    System.debug('Fail');
+}
+
+for (Integer i = 1; i <= 5; i++) {
+    System.debug('For loop: ' + i);
+}
+
+Integer count = 1;
+while (count <= 3) {
+    System.debug('While loop: ' + count);
+    count++;
+}
+
+
+============================================================
+4. APEX CLASS: MathPractice
+============================================================
+
+Save this code as an Apex Class named MathPractice:
+
+public class MathPractice {
+    public static Integer addNumbers(Integer a, Integer b) {
+        return a + b;
+    }
+}
+
+Run this separately in Execute Anonymous to call the class:
+
+Integer answer = MathPractice.addNumbers(10, 20);
+System.debug('Addition Result: ' + answer);
+
+
+============================================================
+5. SOQL: RETRIEVE ACCOUNT RECORDS
+============================================================
+
+List<Account> accountList = [
+    SELECT Id, Name
+    FROM Account
+    LIMIT 10
+];
+
+for (Account item : accountList) {
+    System.debug('Account Name: ' + item.Name);
+}
+
+
+============================================================
+6. DML: INSERT AN ACCOUNT
+============================================================
+
+Account acc = new Account();
+acc.Name = 'Narasimha Test Company';
+insert acc;
+
+System.debug('Account Created: ' + acc.Id);
+
+
+============================================================
+7. SOQL: RETRIEVE THE TEST ACCOUNT
+============================================================
+
+List<Account> accounts = [
+    SELECT Id, Name
+    FROM Account
+    WHERE Name = 'Narasimha Test Company'
+];
+
+for (Account item : accounts) {
+    System.debug('Account Name: ' + item.Name);
+    System.debug('Account Id: ' + item.Id);
+}
+
+
+============================================================
+8. DML: UPDATE AN ACCOUNT
+============================================================
+
+List<Account> accountsToUpdate = [
+    SELECT Id, Name
+    FROM Account
+    WHERE Name = 'Narasimha Test Company'
+];
+
+for (Account item : accountsToUpdate) {
+    item.Name = 'Narasimha Updated Company';
+}
+
+if (!accountsToUpdate.isEmpty()) {
+    update accountsToUpdate;
+    System.debug('Account updated successfully.');
+}
+
+
+============================================================
+9. DML: DELETE THE TEST ACCOUNT
+============================================================
+
+List<Account> accountsToDelete = [
+    SELECT Id, Name
+    FROM Account
+    WHERE Name = 'Narasimha Updated Company'
+];
+
+if (!accountsToDelete.isEmpty()) {
+    delete accountsToDelete;
+    System.debug('Test Account deleted successfully.');
+}
+
+
+============================================================
+10. HANDLE AN EMPTY SOQL QUERY RESULT
+============================================================
+
+List<Account> accounts = [
+    SELECT Id, Name
+    FROM Account
+    WHERE Name = 'No Such Company 12345'
+];
+
+if (accounts.isEmpty()) {
+    System.debug('No Account Records Found!');
+} else {
+    System.debug('Account Records Available: ' + accounts.size());
+}
+
+
+============================================================
+11. CHECK GOVERNOR LIMITS
+============================================================
+
+System.debug('SOQL limit: ' + Limits.getLimitQueries());
+System.debug('SOQL queries used: ' + Limits.getQueries());
+
+System.debug('DML statement limit: ' + Limits.getLimitDmlStatements());
+System.debug('DML statements used: ' + Limits.getDmlStatements());
+
+System.debug('Query row limit: ' + Limits.getLimitQueryRows());
+System.debug('Query rows used: ' + Limits.getQueryRows());
+
+System.debug('DML row limit: ' + Limits.getLimitDmlRows());
+System.debug('DML rows used: ' + Limits.getDmlRows());
+
+System.debug('CPU time limit (ms): ' + Limits.getLimitCpuTime());
+System.debug('CPU time used (ms): ' + Limits.getCpuTime());
+
+
+============================================================
+12. BULKIFICATION: AVOID SOQL INSIDE A LOOP
+============================================================
+
+The following is an intentionally inefficient example for learning.
+It performs one SOQL query for each record.
+
+List<Account> demoAccounts = new List<Account>();
+
+for (Integer i = 1; i <= 3; i++) {
+    demoAccounts.add(new Account(Name = 'Bulk Demo ' + i));
+}
+insert demoAccounts;
+
+Integer queriesBefore = Limits.getQueries();
+
+for (Account item : demoAccounts) {
+    Account found = [
+        SELECT Id, Name
+        FROM Account
+        WHERE Id = :item.Id
+        LIMIT 1
+    ];
+    System.debug('Found: ' + found.Name);
+}
+
+System.debug('Queries used by loop example: ' +
+    (Limits.getQueries() - queriesBefore));
+
+
+============================================================
+13. BULKIFIED APPROACH: ONE QUERY OUTSIDE THE LOOP
+============================================================
+
+Set<Id> accountIds = new Set<Id>();
+
+for (Account item : demoAccounts) {
+    accountIds.add(item.Id);
+}
+
+Integer queriesBeforeBulk = Limits.getQueries();
+
+List<Account> foundAccounts = [
+    SELECT Id, Name
+    FROM Account
+    WHERE Id IN :accountIds
+];
+
+System.debug('Bulkified query returned: ' + foundAccounts.size());
+System.debug('Queries used by bulkified example: ' +
+    (Limits.getQueries() - queriesBeforeBulk));
+
+// Clean up the demo records created in Section 12.
+delete demoAccounts;
+
+
+============================================================
+14. CONFIGURATION VS APEX: SUMMARY
+============================================================
+
+- Validation Rule: use for straightforward field validation.
+- Flow: use for common record-triggered or guided automation.
+- Roll-Up Summary: use for supported parent-child aggregate calculations.
+- Apex: use when requirements need complex logic or custom processing.
+
+END OF WEEK 1-2 APEX CODE SAMPLES
